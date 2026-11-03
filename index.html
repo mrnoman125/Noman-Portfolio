@@ -66,6 +66,25 @@ dialog{width:min(1080px,96vw);max-width:96vw;max-height:96svh;overflow:auto;over
 .footer-social{display:flex;align-items:center;gap:15px;flex-wrap:wrap}.footer-social a{display:inline-flex;align-items:center;gap:7px}.footer-social svg{width:16px;height:16px;flex:none}
 @media(max-width:760px){.portrait-stamp{right:12px;bottom:40px;width:170px;padding:14px 14px 13px;transform:rotate(1.5deg)}.stamp-number{font-size:58px}.stamp-number span{font-size:30px}.stamp-copy{font-size:10px}.stamp-copy strong{font-size:13px}.stamp-tag{font-size:9px}.social-links{justify-content:center}.footer-social{justify-content:center!important;gap:14px!important}.footer-social a{font-size:8px}}
 @media(max-width:420px){.social-link{font-size:10px;padding:10px}.social-link svg{width:16px;height:16px}.footer-social a span{display:none}}
+
+/* Mobile-only: tighter SaaS / long-form scroll journeys without disabling the 3D stage. */
+@media (max-width:760px){
+  #collection-saas,#collection-longform{height:265svh!important;min-height:0}
+  #collection-saas .collection-stage,#collection-longform .collection-stage{height:100svh;position:sticky;top:0;overflow:clip;perspective:1400px}
+  #collection-saas .scroll-film,#collection-longform .scroll-film{width:calc(min(49svh,440px)*var(--ratio));max-width:68vw;will-change:transform}
+  #collection-saas .category-skills,#collection-longform .category-skills{font-size:9px;letter-spacing:.04em;opacity:.72;top:73%}
+  #collection-saas .collection-top,#collection-longform .collection-top{font-size:10px}
+  #collection-saas .film-card-caption strong,#collection-longform .film-card-caption strong{font-size:12px}
+  #collection-saas .category-backdrop,#collection-longform .category-backdrop{font-size:clamp(65px,17vw,135px);opacity:.1}
+  .about .portrait-wrap{display:flex;flex-direction:column;align-items:center}
+  .about .portrait-wrap>img{width:100%;border-radius:8px}
+  .about .portrait-label{width:100%;order:2}
+  .about .portrait-stamp{position:relative!important;right:auto!important;bottom:auto!important;left:auto!important;top:auto!important;order:3;transform:none!important;width:min(100%,340px);margin:16px auto 0;padding:17px 20px;box-shadow:0 12px 28px #0005;border-radius:13px;align-self:center}
+  .about .stamp-number{font-size:58px}
+  .about .stamp-copy{font-size:12px}
+  .about .stamp-copy strong{font-size:17px}
+  .about .stamp-tag{font-size:11px;line-height:1.35}
+}
 </style></head><body>
 <a class="skip" href="#work">Skip to portfolio</a>
 <header class="header"><a class="identity" href="#home" aria-label="Noman Khalid home"><span class="monogram">n<span>.</span></span><span>NOMAN KHALID<small>VIDEO EDITOR & MOTION DESIGNER</small></span></a><nav aria-label="Main navigation"><a href="#work">Work </a><a href="#about">About</a><a class="nav-contact" href="#contact">Let’s talk ↗</a></nav><button id="motion-toggle" class="motion-toggle" aria-pressed="false">Motion <span id="motion-state">on</span><i></i></button></header>
@@ -139,15 +158,15 @@ class PortfolioExperience {
     });
     document.querySelector('#hero-film-label').textContent=this.featured[this.index].collectionTitle;
   }
-  collectionLayout(){return innerWidth<761?{gap:.56,travel:4.6,lanes:[35,65,36,65,50]}:{gap:.42,travel:3.95,lanes:[37,63,37,63,50]};}
-  seek(s,i){const rect=s.el.getBoundingClientRect(),h=s.stage.clientHeight;const {gap,travel}=this.collectionLayout();const p=innerWidth<761?(.78+i*gap)/travel:(.72+Math.floor(i/2)*.6)/3.4;scrollTo({top:scrollY+rect.top+p*(s.el.offsetHeight-h),behavior:this.reduced?'instant':'smooth'});}
+  collectionLayout(s){const compact=innerWidth<761&&(s?.el?.dataset.collection==='saas'||s?.el?.dataset.collection==='longform');return compact?{gap:.50,travel:3.3,lanes:[45,55,46,54,50]}:innerWidth<761?{gap:.56,travel:4.6,lanes:[35,65,36,65,50]}:{gap:.42,travel:3.95,lanes:[37,63,37,63,50]};}
+  seek(s,i){const rect=s.el.getBoundingClientRect(),h=s.stage.clientHeight;const {gap,travel}=this.collectionLayout(s);const p=innerWidth<761?(1.02+i*gap*.76-.36)/(travel*.76):(.72+Math.floor(i/2)*.6)/3.4;scrollTo({top:scrollY+rect.top+p*(s.el.offsetHeight-h),behavior:this.reduced?'instant':'smooth'});}
   requestDraw(){if(this.scrollPending)return;this.scrollPending=true;requestAnimationFrame(()=>{this.scrollPending=false;this.draw();});}
   draw(){
     this.updateDeck();
     for(const s of this.sections){
       if(this.grid){for(const c of s.cards){c.tabIndex=0;c.removeAttribute('aria-hidden');}continue;}
       const r=s.el.getBoundingClientRect(),h=s.stage.clientHeight;if(r.top>innerHeight||r.bottom<0){for(const c of s.cards){c.style.visibility='hidden';c.tabIndex=-1;c.setAttribute('aria-hidden','true');}continue;}
-      const p=clamp(-r.top/(s.el.offsetHeight-h),0,1);const {gap,travel,lanes}=this.collectionLayout();s.stage.style.setProperty('--p',p);
+      const p=clamp(-r.top/(s.el.offsetHeight-h),0,1);const {gap,travel,lanes}=this.collectionLayout(s);s.stage.style.setProperty('--p',p);
       let nearest=0,dist=Infinity;
       s.cards.forEach((c,i)=>{const y=(innerWidth<761?1.02-(p*travel-i*gap)*.76:.92-p*3.4+Math.floor(i/2)*.6)*h;const visible=y<h-45&&y+c.offsetHeight>60;const center=y+c.offsetHeight/2;const delta=Math.abs(center-h*.5);if(delta<dist){dist=delta;nearest=i;}
         c.style.setProperty('--lane',lanes[i]+'%');const tilt=s.pointer&&!this.reduced?s.pointer:{x:0,y:0};const roll=(innerWidth<761?[-6,5,-3,6,-5]:[-2,2,-2,2,0])[i];
